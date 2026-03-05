@@ -1,0 +1,405 @@
+@using Catron_Computer_Technology_PROEL4W_FINALS_.Models
+@using Catron_Computer_Technology_PROEL4W_FINALS_.Models.ViewModels
+@model JobApplicationViewModel
+@{
+    ViewData["Title"] = "We're Hiring — Catron Computer Technology";
+}
+
+<style>
+    /* ── Hiring Page ─────────────────────────────────────────── */
+    .hiring-hero {
+        background: linear-gradient(135deg, var(--g900) 0%, var(--g800) 50%, #0a3a1a 100%);
+        position: relative; overflow: hidden;
+        padding: 4.5rem 0 4rem;
+    }
+    .hiring-hero::before {
+        content: '';
+        position: absolute; inset: 0;
+        background: radial-gradient(ellipse 55% 70% at 88% 30%, rgba(34,197,94,.13), transparent 60%),
+                    radial-gradient(ellipse 35% 50% at 10% 80%, rgba(74,222,128,.07), transparent 55%);
+        pointer-events: none;
+    }
+    .hiring-hero::after {
+        content: '';
+        position: absolute; bottom: 0; left: 0; right: 0;
+        height: 60px;
+        background: linear-gradient(transparent, #f8faf8);
+    }
+
+    .hiring-badge {
+        display: inline-flex; align-items: center; gap: .45rem;
+        background: rgba(34,197,94,.15); border: 1px solid rgba(34,197,94,.35);
+        color: var(--g200); padding: .35rem 1rem; border-radius: 100px;
+        font-size: .8rem; font-weight: 700; letter-spacing: .04em; margin-bottom: 1rem;
+    }
+
+    /* Job position cards */
+    .job-card {
+        background: #fff; border: 1.5px solid var(--bdr);
+        border-radius: var(--radius-lg); padding: 1.25rem 1.4rem;
+        cursor: pointer;
+        transition: border-color var(--tr), box-shadow var(--tr), transform var(--tr);
+        position: relative;
+        user-select: none;
+    }
+    .job-card:hover { border-color: var(--g300); box-shadow: var(--shd), 0 0 0 3px rgba(34,197,94,.08); transform: translateY(-3px); }
+    .job-card.active { border-color: var(--g500); box-shadow: var(--shd-lg), 0 0 0 3px rgba(34,197,94,.15); transform: translateY(-3px); }
+    .job-card.active::after {
+        content: '✓';
+        position: absolute; top: .65rem; right: .75rem;
+        width: 22px; height: 22px;
+        background: var(--g500); color: #fff; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: .7rem; font-weight: 900;
+    }
+    .job-icon {
+        width: 46px; height: 46px; border-radius: 12px;
+        background: linear-gradient(135deg, var(--g50), var(--g100));
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.15rem; color: var(--g600);
+        margin-bottom: .7rem;
+        transition: background var(--tr), transform var(--tr);
+    }
+    .job-card:hover .job-icon, .job-card.active .job-icon {
+        background: linear-gradient(135deg, var(--g500), var(--g700));
+        color: #fff; transform: rotate(-7deg) scale(1.08);
+    }
+    .job-title { font-family: 'Outfit', sans-serif; font-size: .95rem; font-weight: 800; color: var(--txt); margin-bottom: .15rem; }
+    .job-type { font-size: .73rem; color: var(--txt3); font-weight: 600; }
+
+    /* Application form card */
+    .apply-card { background: #fff; border: 1.5px solid var(--bdr); border-radius: 22px; box-shadow: var(--shd-lg); overflow: hidden; }
+    .apply-card-header { background: linear-gradient(135deg, var(--g800), var(--g900)); padding: 1.75rem 2rem; }
+    .apply-card-header h4 { font-family: 'Outfit', sans-serif; font-weight: 900; font-size: 1.3rem; color: #fff; margin: 0; }
+    .apply-card-header p { color: rgba(255,255,255,.65); font-size: .86rem; margin: .35rem 0 0; }
+    .apply-card-body { padding: 2rem; }
+
+    .apply-label { font-size: .77rem; font-weight: 700; color: var(--txt2); margin-bottom: 6px; display: block; }
+
+    .apply-card .form-control,
+    .apply-card .form-select {
+        border: 1.5px solid var(--bdr); border-radius: 10px;
+        font-size: .9rem; color: var(--txt);
+        background: var(--surf2); padding: .65rem .95rem;
+        transition: border-color var(--tr), box-shadow var(--tr), transform var(--tr);
+    }
+    .apply-card .form-control:focus,
+    .apply-card .form-select:focus {
+        border-color: var(--g500);
+        box-shadow: 0 0 0 3px rgba(22,163,74,.14);
+        background: #fff; transform: translateY(-1px); outline: none;
+    }
+    .apply-card .form-control::placeholder { color: var(--txt3); }
+
+    .char-counter { font-size: .72rem; color: var(--txt3); text-align: right; margin-top: 4px; }
+
+    .btn-apply {
+        background: linear-gradient(135deg, var(--g500), var(--g700));
+        border: none; color: #fff;
+        font-family: 'Outfit', sans-serif; font-size: 1rem; font-weight: 800;
+        padding: .85rem 2rem; border-radius: 12px;
+        transition: transform var(--tr), box-shadow var(--tr);
+        box-shadow: 0 6px 24px rgba(22,163,74,.30);
+        letter-spacing: .02em; cursor: pointer; width: 100%;
+    }
+    .btn-apply:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(22,163,74,.45); color: #fff; }
+    .btn-apply:active { transform: translateY(0); }
+
+    /* perks */
+    .perk-item { display: flex; align-items: flex-start; gap: .7rem; padding: .65rem 0; border-bottom: 1px solid var(--bdr); }
+    .perk-item:last-child { border-bottom: none; }
+    .perk-icon { width: 36px; height: 36px; border-radius: 9px; background: var(--g50); border: 1.5px solid var(--g200); display: flex; align-items: center; justify-content: center; color: var(--g600); flex-shrink: 0; font-size: .85rem; }
+    .perk-title { font-weight: 700; font-size: .86rem; color: var(--txt); }
+    .perk-desc  { font-size: .77rem; color: var(--txt2); }
+
+    /* success */
+    .apply-success {
+        background: linear-gradient(135deg, var(--g50), #e7fdf0);
+        border: 2px solid var(--g300); border-radius: var(--radius-lg);
+        padding: 1.4rem 1.8rem; display: flex; align-items: center; gap: 1rem;
+        animation: fadeSlideUp .4s cubic-bezier(.16,1,.3,1) both;
+    }
+    .apply-success-icon { width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(135deg, var(--g400), var(--g600)); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 1.4rem; flex-shrink: 0; box-shadow: 0 6px 20px rgba(22,163,74,.35); }
+
+    @@keyframes fadeSlideUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+
+    @@media (max-width:575px) {
+        .apply-card-body { padding: 1.25rem; }
+        .apply-card-header { padding: 1.25rem; }
+    }
+</style>
+
+<!-- ── HERO ──────────────────────────────────────────────────── -->
+<section class="hiring-hero">
+    <div class="container position-relative" style="z-index:1">
+        <div class="hiring-badge"><i class="fas fa-briefcase"></i> We're Hiring!</div>
+        <h1 style="font-family:'Outfit',sans-serif;font-size:clamp(1.9rem,4.5vw,3rem);font-weight:900;color:#fff;line-height:1.1;letter-spacing:-.02em">
+            Build Your Career at<br><span style="color:var(--g300)">Catron Computer Technology</span>
+        </h1>
+        <p style="color:rgba(255,255,255,.68);font-size:1rem;max-width:500px;margin-top:.8rem;line-height:1.7">
+            Join our growing team in Guadalupe, Cebu City. We're looking for motivated people
+            who love technology and excellent customer service.
+        </p>
+    </div>
+</section>
+
+<div style="background:#f8faf8" class="py-5">
+    <div class="container">
+
+        <!-- Success banner -->
+        @if (TempData["ApplySuccess"] != null)
+        {
+            <div class="apply-success mb-5">
+                <div class="apply-success-icon"><i class="fas fa-check"></i></div>
+                <div>
+                    <div style="font-family:'Outfit',sans-serif;font-size:1.05rem;font-weight:800;color:var(--g800)">Application Submitted!</div>
+                    <div style="font-size:.875rem;color:var(--txt2)">@TempData["ApplySuccess"]</div>
+                </div>
+            </div>
+        }
+
+        <div class="row g-5">
+
+            <!-- ── LEFT: Positions + Perks ── -->
+            <div class="col-lg-5">
+
+                <h4 style="font-family:'Outfit',sans-serif;font-weight:900;color:var(--txt);font-size:1.35rem;margin-bottom:.2rem">Open Positions</h4>
+                <p style="color:var(--txt2);font-size:.875rem;margin-bottom:1.1rem">Click a role to auto-fill the form.</p>
+
+                <div class="row g-2 mb-5">
+                    @{
+                        var positions = new[]
+                        {
+                            (JobPosition.SalesAssociate,   "fas fa-handshake",     "Sales Associate",     "Full-Time · In-Store"),
+                            (JobPosition.TechnicianRepair, "fas fa-tools",         "Technician / Repair", "Full-Time · In-Store"),
+                            (JobPosition.DeliveryRider,    "fas fa-motorcycle",    "Delivery Rider",      "Full-Time · Field"),
+                            (JobPosition.CustomerService,  "fas fa-headset",       "Customer Service",    "Full-Time · In-Store"),
+                            (JobPosition.ITSupport,        "fas fa-laptop-code",   "IT Support",          "Full-Time · In-Store"),
+                            (JobPosition.Cashier,          "fas fa-cash-register", "Cashier",             "Full-Time · In-Store"),
+                            (JobPosition.WarehouseStaff,   "fas fa-boxes",         "Warehouse Staff",     "Full-Time · Warehouse"),
+                        };
+                    }
+                    @foreach (var (pos, icon, title, type) in positions)
+                    {
+                        <div class="col-6">
+                            <div class="job-card" onclick="selectJob('@pos.ToString()', this)" id="jc-@pos.ToString()">
+                                <div class="job-icon"><i class="@icon"></i></div>
+                                <div class="job-title">@title</div>
+                                <div class="job-type">@type</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- Perks -->
+                <h4 style="font-family:'Outfit',sans-serif;font-weight:900;color:var(--txt);font-size:1.35rem;margin-bottom:.2rem">Why Join Us?</h4>
+                <p style="color:var(--txt2);font-size:.875rem;margin-bottom:.9rem">Perks of being part of the Catron family.</p>
+                <div class="card border-0 shadow-sm rounded-4 p-3">
+                    <div class="perk-item">
+                        <div class="perk-icon"><i class="fas fa-peso-sign"></i></div>
+                        <div><div class="perk-title">Competitive Pay</div><div class="perk-desc">Fair salary with performance incentives</div></div>
+                    </div>
+                    <div class="perk-item">
+                        <div class="perk-icon"><i class="fas fa-graduation-cap"></i></div>
+                        <div><div class="perk-title">Training Provided</div><div class="perk-desc">On-the-job training — no prior experience required</div></div>
+                    </div>
+                    <div class="perk-item">
+                        <div class="perk-icon"><i class="fas fa-users"></i></div>
+                        <div><div class="perk-title">Friendly Team</div><div class="perk-desc">Small, supportive work environment</div></div>
+                    </div>
+                    <div class="perk-item">
+                        <div class="perk-icon"><i class="fas fa-calendar-alt"></i></div>
+                        <div><div class="perk-title">Regular Schedule</div><div class="perk-desc">Mon–Sat, 8 AM – 5 PM · Sunday off</div></div>
+                    </div>
+                    <div class="perk-item">
+                        <div class="perk-icon"><i class="fas fa-map-marker-alt"></i></div>
+                        <div><div class="perk-title">Cebu City Based</div><div class="perk-desc">Guadalupe, V. Rama Ave. — easy to commute</div></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ── RIGHT: Application Form ── -->
+            <div class="col-lg-7">
+                <div class="apply-card">
+                    <div class="apply-card-header">
+                        <h4><i class="fas fa-file-alt me-2"></i>Job Application Form</h4>
+                        <p>Fill out the form below and we'll contact you within 3–5 business days.</p>
+                    </div>
+                    <div class="apply-card-body">
+
+                        @if (TempData["ApplyError"] != null)
+                        {
+                            <div class="alert mb-4" style="background:#fff5f5;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;font-size:.84rem">
+                                <i class="fas fa-exclamation-circle me-2"></i>@TempData["ApplyError"]
+                            </div>
+                        }
+
+                        <form asp-action="ApplyJob" asp-controller="Customer" method="post" novalidate>
+
+                            <div class="row g-3">
+
+                                <!-- Full Name -->
+                                <div class="col-md-6">
+                                    <label class="apply-label">Full Name <span style="color:#ef4444">*</span></label>
+                                    <input asp-for="FullName" class="form-control" placeholder="Juan dela Cruz" />
+                                    <span asp-validation-for="FullName" class="text-danger small"></span>
+                                </div>
+
+                                <!-- Email -->
+                                <div class="col-md-6">
+                                    <label class="apply-label">Email Address <span style="color:#ef4444">*</span></label>
+                                    <input asp-for="Email" class="form-control" type="email" placeholder="juan@email.com" />
+                                    <span asp-validation-for="Email" class="text-danger small"></span>
+                                </div>
+
+                                <!-- Phone -->
+                                <div class="col-md-6">
+                                    <label class="apply-label">Phone / Viber Number <span style="color:#ef4444">*</span></label>
+                                    <input asp-for="Phone" class="form-control" placeholder="+63 912 345 6789" />
+                                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                                </div>
+
+                                <!-- Position -->
+                                <div class="col-md-6">
+                                    <label class="apply-label">Position Applying For <span style="color:#ef4444">*</span></label>
+                                    <select asp-for="Position" class="form-select" id="positionSelect">
+                                        <option value="">— Select a Position —</option>
+                                        <option value="SalesAssociate">Sales Associate</option>
+                                        <option value="TechnicianRepair">Technician / Repair</option>
+                                        <option value="DeliveryRider">Delivery Rider</option>
+                                        <option value="CustomerService">Customer Service</option>
+                                        <option value="ITSupport">IT Support</option>
+                                        <option value="Cashier">Cashier</option>
+                                        <option value="WarehouseStaff">Warehouse Staff</option>
+                                    </select>
+                                    <span asp-validation-for="Position" class="text-danger small"></span>
+                                </div>
+
+                                <!-- Experience -->
+                                <div class="col-12">
+                                    <label class="apply-label">
+                                        Relevant Experience
+                                        <span style="color:var(--txt3);font-weight:400">(optional)</span>
+                                    </label>
+                                    <input asp-for="Experience" class="form-control"
+                                           placeholder="e.g. 2 years retail sales, fresh graduate, vocational grad, etc." />
+                                    <span asp-validation-for="Experience" class="text-danger small"></span>
+                                </div>
+
+                                <!-- Why Hire You -->
+                                <div class="col-12">
+                                    <label class="apply-label">Why should we hire you? <span style="color:#ef4444">*</span></label>
+                                    <textarea asp-for="WhyHireYou" class="form-control" rows="4"
+                                              id="whyTextarea" maxlength="2000"
+                                              placeholder="Tell us about your strengths, motivation, and why you'd be a great fit at Catron..."
+                                              oninput="updateCounter()"></textarea>
+                                    <div class="d-flex justify-content-between align-items-start mt-1">
+                                        <span asp-validation-for="WhyHireYou" class="text-danger small"></span>
+                                        <span class="char-counter" id="charCount">0 / 2000</span>
+                                    </div>
+                                </div>
+
+                                <!-- Resume Link -->
+                                <div class="col-12">
+                                    <label class="apply-label">
+                                        Resume / Portfolio Link
+                                        <span style="color:var(--txt3);font-weight:400">(optional)</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text" style="background:var(--surf3);border:1.5px solid var(--bdr);border-right:none;border-radius:10px 0 0 10px;color:var(--txt3)">
+                                            <i class="fas fa-link"></i>
+                                        </span>
+                                        <input asp-for="ResumeLink" class="form-control"
+                                               style="border-left:none;border-radius:0 10px 10px 0"
+                                               placeholder="https://drive.google.com/... or LinkedIn URL" />
+                                    </div>
+                                    <span asp-validation-for="ResumeLink" class="text-danger small d-block mt-1"></span>
+                                    <div style="font-size:.73rem;color:var(--txt3);margin-top:3px">
+                                        <i class="fas fa-info-circle me-1"></i>Google Drive, LinkedIn, or any portfolio link accepted.
+                                    </div>
+                                </div>
+
+                                <!-- Submit -->
+                                <div class="col-12 mt-1">
+                                    <button type="submit" class="btn-apply">
+                                        <i class="fas fa-paper-plane me-2"></i>Submit My Application
+                                    </button>
+                                    <p class="text-center mt-2 mb-0" style="font-size:.77rem;color:var(--txt3)">
+                                        <i class="fas fa-shield-alt text-success me-1"></i>
+                                        Your information is kept confidential. We'll reach out via Viber or email.
+                                    </p>
+                                </div>
+
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Contact note -->
+                <div class="card border-0 shadow-sm rounded-4 mt-4 p-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <div style="width:44px;height:44px;border-radius:12px;background:rgba(115,96,242,.1);display:flex;align-items:center;justify-content:center;color:#7360f2;font-size:1.1rem;flex-shrink:0">
+                            <i class="fab fa-viber"></i>
+                        </div>
+                        <div>
+                            <div style="font-weight:700;font-size:.88rem;color:var(--txt)">Questions about the application?</div>
+                            <div style="font-size:.81rem;color:var(--txt2)">
+                                Message us on Viber:
+                                <a href="viber://chat?number=639085154932" style="color:#7360f2;font-weight:700">0908 515 4932</a>
+                                &nbsp;or email
+                                <a href="mailto:cathy.catron18@gmail.com" style="color:var(--g600);font-weight:700">cathy.catron18&#64;gmail.com</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // ── Job card click → set dropdown ─────────────────────────
+    function selectJob(posValue, card) {
+        document.querySelectorAll('.job-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        const sel = document.getElementById('positionSelect');
+        if (sel) {
+            sel.value = posValue;
+            sel.dispatchEvent(new Event('change'));
+        }
+        // smooth scroll to form on mobile
+        if (window.innerWidth < 992) {
+            document.querySelector('.apply-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    // ── Sync card highlight on page reload with validation errors ──
+    document.addEventListener('DOMContentLoaded', function () {
+        const sel = document.getElementById('positionSelect');
+        if (sel && sel.value) {
+            const card = document.getElementById('jc-' + sel.value);
+            if (card) card.classList.add('active');
+        }
+    });
+
+    // ── Sync dropdown change back to cards ─────────────────────
+    document.getElementById('positionSelect').addEventListener('change', function () {
+        document.querySelectorAll('.job-card').forEach(c => c.classList.remove('active'));
+        const card = document.getElementById('jc-' + this.value);
+        if (card) card.classList.add('active');
+    });
+
+    // ── Character counter ──────────────────────────────────────
+    function updateCounter() {
+        const ta  = document.getElementById('whyTextarea');
+        const cnt = document.getElementById('charCount');
+        const len = ta.value.length;
+        cnt.textContent = len + ' / 2000';
+        cnt.style.color = len > 1800 ? '#ef4444' : len > 1400 ? '#f97316' : 'var(--txt3)';
+    }
+    updateCounter();
+</script>
+}

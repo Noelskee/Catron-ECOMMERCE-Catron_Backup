@@ -1,0 +1,347 @@
+@using Catron_Computer_Technology_PROEL4W_FINALS_.Models
+@using Catron_Computer_Technology_PROEL4W_FINALS_.Models.ViewModels
+@model EmployeesListViewModel
+@{
+    ViewData["Title"] = "Employees";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<style>
+    :root {
+        --emp-radius: 16px;
+        --emp-tr: .18s cubic-bezier(.16,1,.3,1);
+    }
+
+    /* ── Page header ── */
+    .emp-page-header {
+        background: linear-gradient(135deg, var(--g800) 0%, var(--g900) 100%);
+        border-radius: 20px;
+        padding: 1.75rem 2rem;
+        margin-bottom: 1.5rem;
+        position: relative;
+        overflow: hidden;
+    }
+    .emp-page-header::after {
+        content: '';
+        position: absolute;
+        right: -40px; top: -40px;
+        width: 200px; height: 200px;
+        border-radius: 50%;
+        background: rgba(255,255,255,.04);
+        pointer-events: none;
+    }
+    .emp-page-header h4 {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 900; font-size: 1.4rem;
+        color: #fff; margin: 0;
+    }
+    .emp-page-header p { color: rgba(255,255,255,.6); font-size: .88rem; margin: .3rem 0 0; }
+
+    /* ── Stat cards ── */
+    .emp-stat {
+        background: #fff;
+        border: 1.5px solid var(--bdr);
+        border-radius: var(--emp-radius);
+        padding: 1.1rem 1.4rem;
+        transition: box-shadow var(--emp-tr), transform var(--emp-tr);
+        position: relative;
+        overflow: hidden;
+    }
+    .emp-stat::before {
+        content: '';
+        position: absolute;
+        left: 0; top: 0; bottom: 0;
+        width: 4px;
+        border-radius: 4px 0 0 4px;
+    }
+    .emp-stat.green::before  { background: var(--g500); }
+    .emp-stat.blue::before   { background: #3b82f6; }
+    .emp-stat.amber::before  { background: #f59e0b; }
+    .emp-stat.purple::before { background: #8b5cf6; }
+    .emp-stat:hover { box-shadow: var(--shd-lg); transform: translateY(-3px); }
+    .emp-stat .val {
+        font-family: 'Outfit', sans-serif;
+        font-size: 2rem; font-weight: 900;
+        line-height: 1; color: var(--txt);
+    }
+    .emp-stat .lbl { font-size: .72rem; color: var(--txt3); text-transform: uppercase; letter-spacing: .05em; margin-top: .2rem; }
+
+    /* ── Filter pills ── */
+    .f-pill {
+        display: inline-flex; align-items: center; gap: .4rem;
+        padding: .38rem 1rem; border-radius: 100px;
+        font-size: .8rem; font-weight: 700;
+        border: 1.5px solid var(--bdr);
+        background: #fff; color: var(--txt2);
+        text-decoration: none;
+        transition: all var(--emp-tr);
+    }
+    .f-pill:hover { border-color: var(--g300); color: var(--g700); }
+    .f-pill.active { background: var(--g500); border-color: var(--g500); color: #fff; }
+
+    /* ── Employee cards (grid) ── */
+    .emp-card {
+        background: #fff;
+        border: 1.5px solid var(--bdr);
+        border-radius: 18px;
+        padding: 1.4rem;
+        transition: box-shadow var(--emp-tr), transform var(--emp-tr), border-color var(--emp-tr);
+        height: 100%;
+        position: relative;
+    }
+    .emp-card:hover {
+        box-shadow: var(--shd-lg);
+        transform: translateY(-4px);
+        border-color: var(--g200);
+    }
+
+    .emp-avatar {
+        width: 56px; height: 56px;
+        border-radius: 16px;
+        display: flex; align-items: center; justify-content: center;
+        font-family: 'Outfit', sans-serif;
+        font-size: 1.35rem; font-weight: 900;
+        color: #fff; flex-shrink: 0;
+        margin-bottom: .9rem;
+    }
+
+    .emp-name {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 800; font-size: 1rem;
+        color: var(--txt); margin-bottom: .15rem;
+    }
+    .emp-pos {
+        font-size: .75rem; color: var(--txt3);
+        font-weight: 600; margin-bottom: .7rem;
+    }
+
+    /* Tags */
+    .tag {
+        display: inline-flex; align-items: center; gap: 4px;
+        padding: .2rem .65rem; border-radius: 100px;
+        font-size: .7rem; font-weight: 700;
+    }
+    .tag-onsite  { background: #dcfce7; color: #15803d; }
+    .tag-online  { background: #dbeafe; color: #1d4ed8; }
+    .tag-hybrid  { background: #fef9c3; color: #92400e; }
+    .tag-active  { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+    .tag-leave   { background: #fef9c3; color: #92400e; border: 1px solid #fde68a; }
+    .tag-resign  { background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
+    .tag-fired   { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+
+    .emp-divider { border: none; border-top: 1px solid var(--bdr); margin: .85rem 0; }
+
+    .emp-meta { display: flex; align-items: center; gap: .5rem; margin-bottom: .35rem; }
+    .emp-meta i { width: 14px; color: var(--txt3); font-size: .78rem; }
+    .emp-meta span { font-size: .78rem; color: var(--txt2); }
+
+    .btn-view {
+        display: flex; align-items: center; justify-content: center;
+        gap: .4rem; width: 100%;
+        padding: .6rem;
+        background: var(--g50); border: 1.5px solid var(--g200);
+        border-radius: 10px; color: var(--g700);
+        font-size: .82rem; font-weight: 700;
+        text-decoration: none;
+        transition: all var(--emp-tr);
+        margin-top: .7rem;
+    }
+    .btn-view:hover {
+        background: var(--g500); border-color: var(--g500); color: #fff;
+    }
+
+    /* Status dot */
+    .status-dot {
+        width: 8px; height: 8px; border-radius: 50%;
+        display: inline-block; margin-right: 4px;
+    }
+    .dot-active { background: #22c55e; animation: pulse-green 1.8s infinite; }
+    .dot-leave  { background: #f59e0b; }
+    .dot-other  { background: #9ca3af; }
+
+    /* Empty state */
+    .emp-empty {
+        text-align: center; padding: 4rem 2rem;
+        background: #fff; border-radius: 18px;
+        border: 1.5px dashed var(--bdr);
+    }
+    .emp-empty-icon {
+        width: 72px; height: 72px; border-radius: 50%;
+        background: var(--g50); border: 2px solid var(--g200);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.8rem; color: var(--g400);
+        margin: 0 auto 1rem;
+    }
+
+    @@media (max-width: 576px) {
+        .emp-page-header { padding: 1.25rem; }
+    }
+</style>
+
+<!-- Page header -->
+<div class="emp-page-header">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div>
+            <h4><i class="fas fa-users me-2"></i>Employees</h4>
+            <p>Manage your team — DTR, salary, and work mode all in one place.</p>
+        </div>
+        <a href="/Admin/JobApplications" class="btn btn-outline-light btn-sm fw-bold">
+            <i class="fas fa-user-tie me-1"></i>Job Applications
+        </a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert border-0 rounded-3 mb-4 d-flex align-items-center gap-2"
+         style="background:#dcfce7;color:#15803d;font-size:.88rem">
+        <i class="fas fa-check-circle"></i> @TempData["Success"]
+    </div>
+}
+
+<!-- Stat row -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="emp-stat green">
+            <div class="val">@Model.ActiveCount</div>
+            <div class="lbl">Active Employees</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="emp-stat blue">
+            <div class="val">@Model.OnSiteCount</div>
+            <div class="lbl">On-Site</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="emp-stat amber">
+            <div class="val">@Model.OnlineCount</div>
+            <div class="lbl">Online / Remote</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="emp-stat purple">
+            <div class="val">@Model.Employees.Count()</div>
+            <div class="lbl">Showing</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="d-flex flex-wrap gap-2 mb-4 align-items-center">
+    <span class="text-muted small fw-semibold me-1">Filter:</span>
+    @foreach (var f in new[] {
+        ("All", "fas fa-th"),
+        ("Active", "fas fa-check-circle"),
+        ("OnSite", "fas fa-store"),
+        ("Online", "fas fa-laptop-house"),
+        ("Hybrid", "fas fa-random"),
+        ("Inactive", "fas fa-pause-circle")
+    })
+    {
+        <a href="?filter=@f.Item1" class="f-pill @(Model.Filter == f.Item1 ? "active" : "")">
+            <i class="@f.Item2"></i> @f.Item1
+        </a>
+    }
+</div>
+
+<!-- Employee grid -->
+@if (!Model.Employees.Any())
+{
+    <div class="emp-empty">
+        <div class="emp-empty-icon"><i class="fas fa-users"></i></div>
+        <h5 class="fw-bold mb-1">No employees found</h5>
+        <p class="text-muted small mb-3">
+            @if (Model.Filter != "All")
+            { <span>Try a different filter, or</span> }
+            onboard employees from the <a href="/Admin/JobApplications" class="text-success fw-semibold">Job Applications</a> page.
+        </p>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @{
+            var avatarColors = new[] {
+                "linear-gradient(135deg,#16a34a,#15803d)",
+                "linear-gradient(135deg,#2563eb,#1d4ed8)",
+                "linear-gradient(135deg,#9333ea,#7e22ce)",
+                "linear-gradient(135deg,#ea580c,#c2410c)",
+                "linear-gradient(135deg,#0891b2,#0e7490)",
+                "linear-gradient(135deg,#be185d,#9d174d)",
+            };
+            int ci = 0;
+        }
+        @foreach (var emp in Model.Employees)
+        {
+            var color = avatarColors[ci++ % avatarColors.Length];
+            var initial = emp.FullName.Length > 0 ? emp.FullName[0].ToString().ToUpper() : "?";
+            var modeTag = emp.WorkMode switch {
+                WorkMode.OnSite  => ("tag-onsite",  "fas fa-store",        "On-Site"),
+                WorkMode.Online  => ("tag-online",  "fas fa-laptop-house", "Online"),
+                WorkMode.Hybrid  => ("tag-hybrid",  "fas fa-random",       "Hybrid"),
+                _                => ("tag-onsite",  "fas fa-store",        "On-Site")
+            };
+            var statusTag = emp.Status switch {
+                EmploymentStatus.Active     => ("tag-active", "dot-active", "Active"),
+                EmploymentStatus.OnLeave    => ("tag-leave",  "dot-leave",  "On Leave"),
+                EmploymentStatus.Resigned   => ("tag-resign", "dot-other",  "Resigned"),
+                EmploymentStatus.Terminated => ("tag-fired",  "dot-other",  "Terminated"),
+                _ => ("tag-active", "dot-active", "Active")
+            };
+            var posLabel = emp.Position.ToString() switch {
+                "SalesAssociate"   => "Sales Associate",
+                "TechnicianRepair" => "Technician / Repair",
+                "DeliveryRider"    => "Delivery Rider",
+                "CustomerService"  => "Customer Service",
+                "ITSupport"        => "IT Support",
+                "WarehouseStaff"   => "Warehouse Staff",
+                var x => x
+            };
+
+            <div class="col-sm-6 col-lg-4 col-xl-3">
+                <div class="emp-card">
+                    <!-- Avatar + name -->
+                    <div class="emp-avatar" style="background:@color">@initial</div>
+                    <div class="emp-name">@emp.FullName</div>
+                    <div class="emp-pos">@posLabel</div>
+
+                    <!-- Tags -->
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        <span class="tag @modeTag.Item1"><i class="@modeTag.Item2"></i> @modeTag.Item3</span>
+                        <span class="tag @statusTag.Item1">
+                            <span class="status-dot @statusTag.Item2"></span>@statusTag.Item3
+                        </span>
+                    </div>
+
+                    <hr class="emp-divider" />
+
+                    <!-- Meta -->
+                    <div class="emp-meta">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>Started @emp.StartDate.ToString("MMM dd, yyyy")</span>
+                    </div>
+                    <div class="emp-meta">
+                        <i class="fas fa-peso-sign"></i>
+                        <span>₱@emp.DailySalaryRate.ToString("N0") / day</span>
+                    </div>
+                    @if (!string.IsNullOrEmpty(emp.Department))
+                    {
+                        <div class="emp-meta">
+                            <i class="fas fa-building"></i>
+                            <span>@emp.Department</span>
+                        </div>
+                    }
+                    <div class="emp-meta">
+                        <i class="fas fa-envelope"></i>
+                        <span class="text-truncate" style="max-width:170px">@emp.Email</span>
+                    </div>
+
+                    <a href="/Admin/EmployeeDetail/@emp.Id" class="btn-view">
+                        <i class="fas fa-id-card"></i> View DTR &amp; Salary
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+}

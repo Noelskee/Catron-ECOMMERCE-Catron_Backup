@@ -1,0 +1,799 @@
+@using Catron_Computer_Technology_PROEL4W_FINALS_.Models
+@using Catron_Computer_Technology_PROEL4W_FINALS_.Models.ViewModels
+@model EmployeeDetailViewModel
+@{
+    ViewData["Title"] = Model.Employee.FullName + " — Employee Detail";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var emp = Model.Employee;
+    var posLabel = emp.Position.ToString() switch {
+        "SalesAssociate"   => "Sales Associate",
+        "TechnicianRepair" => "Technician / Repair",
+        "DeliveryRider"    => "Delivery Rider",
+        "CustomerService"  => "Customer Service",
+        "ITSupport"        => "IT Support",
+        "WarehouseStaff"   => "Warehouse Staff",
+        var x => x
+    };
+    var months = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.MonthNames;
+    var years  = Enumerable.Range(DateTime.Now.Year - 2, 4).ToArray();
+}
+
+<style>
+    :root { --hr: 16px; --htr: .2s cubic-bezier(.16,1,.3,1); }
+
+    /* ── Profile strip ── */
+    .profile-strip {
+        background: linear-gradient(135deg, var(--g800) 0%, var(--g900) 100%);
+        border-radius: 20px; padding: 1.75rem 2rem; margin-bottom: 1.5rem;
+        position: relative; overflow: hidden;
+    }
+    .profile-strip::before {
+        content: '';
+        position: absolute; right: -60px; top: -60px;
+        width: 240px; height: 240px; border-radius: 50%;
+        background: rgba(255,255,255,.04); pointer-events: none;
+    }
+    .profile-avatar {
+        width: 64px; height: 64px; border-radius: 18px;
+        display: flex; align-items: center; justify-content: center;
+        font-family: 'Outfit', sans-serif; font-size: 1.6rem; font-weight: 900; color: #fff;
+        flex-shrink: 0;
+    }
+    .profile-name { font-family:'Outfit',sans-serif; font-weight:900; font-size:1.35rem; color:#fff; }
+    .profile-sub  { color:rgba(255,255,255,.6); font-size:.85rem; margin-top:.15rem; }
+
+    .pil {
+        display:inline-flex; align-items:center; gap:.35rem;
+        padding:.25rem .75rem; border-radius:100px; font-size:.72rem; font-weight:700;
+    }
+    .pil-mode-onsite  { background:rgba(34,197,94,.2);  color:#86efac; }
+    .pil-mode-online  { background:rgba(59,130,246,.2); color:#93c5fd; }
+    .pil-mode-hybrid  { background:rgba(245,158,11,.2); color:#fcd34d; }
+    .pil-active       { background:rgba(34,197,94,.2);  color:#86efac; }
+    .pil-leave        { background:rgba(245,158,11,.2); color:#fcd34d; }
+    .pil-other        { background:rgba(156,163,175,.2);color:#d1d5db; }
+
+    /* ── KPI cards ── */
+    .kpi {
+        background:#fff; border:1.5px solid var(--bdr); border-radius:var(--hr);
+        padding:1.1rem 1.3rem;
+        transition: box-shadow var(--htr), transform var(--htr);
+        position: relative; overflow: hidden;
+    }
+    .kpi::before {
+        content:''; position:absolute; left:0; top:0; bottom:0; width:4px; border-radius:4px 0 0 4px;
+    }
+    .kpi.k1::before { background:var(--g500); }
+    .kpi.k2::before { background:#3b82f6; }
+    .kpi.k3::before { background:#f59e0b; }
+    .kpi.k4::before { background:#8b5cf6; }
+    .kpi:hover { box-shadow:var(--shd-lg); transform:translateY(-3px); }
+    .kpi .val { font-family:'Outfit',sans-serif; font-size:1.7rem; font-weight:900; line-height:1; color:var(--txt); }
+    .kpi .lbl { font-size:.7rem; color:var(--txt3); text-transform:uppercase; letter-spacing:.05em; margin-top:.2rem; }
+
+    /* ── Section cards ── */
+    .sec-card {
+        background:#fff; border:1.5px solid var(--bdr); border-radius:20px;
+        overflow:hidden; margin-bottom:1.5rem;
+    }
+    .sec-head {
+        padding:1.1rem 1.5rem;
+        display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem;
+        border-bottom:1px solid var(--bdr);
+    }
+    .sec-head h5 {
+        font-family:'Outfit',sans-serif; font-weight:900; font-size:1.05rem;
+        color:var(--txt); margin:0; display:flex; align-items:center; gap:.5rem;
+    }
+    .sec-body { padding:1.5rem; }
+
+    /* ── Form inputs ── */
+    .hr-label { font-size:.77rem; font-weight:700; color:var(--txt2); margin-bottom:5px; display:block; }
+    .hr-input {
+        border:1.5px solid var(--bdr); border-radius:10px;
+        font-size:.88rem; color:var(--txt); background:var(--surf2);
+        padding:.6rem .9rem; width:100%;
+        transition: border-color var(--htr), box-shadow var(--htr);
+    }
+    .hr-input:focus {
+        border-color:var(--g500); box-shadow:0 0 0 3px rgba(22,163,74,.14);
+        background:#fff; outline:none;
+    }
+    select.hr-input { cursor:pointer; }
+
+    /* Toggle group */
+    .toggle-group { display:flex; gap:.5rem; flex-wrap:wrap; }
+    .toggle-btn {
+        padding:.4rem 1rem; border-radius:100px; font-size:.78rem; font-weight:700;
+        border:1.5px solid var(--bdr); background:#fff; color:var(--txt2);
+        cursor:pointer; transition:all var(--htr);
+    }
+    .toggle-btn.on { background:var(--g500); border-color:var(--g500); color:#fff; }
+
+    /* ── Submit buttons ── */
+    .btn-submit {
+        background:linear-gradient(135deg,var(--g500),var(--g700)); border:none; color:#fff;
+        font-family:'Outfit',sans-serif; font-size:.9rem; font-weight:800;
+        padding:.7rem 1.8rem; border-radius:10px; cursor:pointer;
+        box-shadow:0 4px 16px rgba(22,163,74,.28);
+        transition:transform var(--htr), box-shadow var(--htr);
+    }
+    .btn-submit:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(22,163,74,.4); color:#fff; }
+
+    .btn-submit-blue {
+        background:linear-gradient(135deg,#3b82f6,#2563eb); border:none; color:#fff;
+        font-family:'Outfit',sans-serif; font-size:.9rem; font-weight:800;
+        padding:.7rem 1.8rem; border-radius:10px; cursor:pointer;
+        box-shadow:0 4px 16px rgba(59,130,246,.28);
+        transition:transform var(--htr), box-shadow var(--htr);
+    }
+    .btn-submit-blue:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(59,130,246,.4); color:#fff; }
+
+    /* ── DTR table ── */
+    .dtr-table th {
+        background:linear-gradient(135deg,var(--g800),var(--g900));
+        color:#fff; font-size:.72rem; letter-spacing:.06em; font-weight:700;
+        padding:.7rem 1rem;
+    }
+    .dtr-table td { padding:.7rem 1rem; font-size:.85rem; vertical-align:middle; border-bottom:1px solid var(--bdr); }
+    .dtr-table tr:last-child td { border-bottom:none; }
+    .dtr-table tr:hover td { background:var(--g50); }
+
+    .time-badge {
+        font-family:'Outfit',sans-serif; font-weight:800; font-size:.82rem;
+        padding:.2rem .6rem; border-radius:8px; display:inline-block;
+    }
+    .time-in  { background:#dcfce7; color:#15803d; }
+    .time-out { background:#fef9c3; color:#92400e; }
+    .absent-row td { background:#fff5f5 !important; }
+    .late-tag { background:#fee2e2; color:#991b1b; padding:.15rem .55rem; border-radius:100px; font-size:.67rem; font-weight:800; }
+    .half-tag { background:#fef3c7; color:#92400e; padding:.15rem .55rem; border-radius:100px; font-size:.67rem; font-weight:800; }
+    .hours-pill { font-family:'Outfit',sans-serif; font-weight:800; color:var(--g700); font-size:.85rem; }
+
+    /* ── Salary table ── */
+    .sal-table th {
+        background: linear-gradient(135deg,#1e3a5f,#1d4ed8);
+        color:#fff; font-size:.72rem; letter-spacing:.06em; font-weight:700;
+        padding:.7rem 1rem;
+    }
+    .sal-table td { padding:.7rem 1rem; font-size:.85rem; vertical-align:middle; border-bottom:1px solid var(--bdr); }
+    .sal-table tr:last-child td { border-bottom:none; }
+    .sal-table tr:hover td { background:#eff6ff; }
+
+    .tx-type {
+        display:inline-flex; align-items:center; gap:.35rem;
+        padding:.22rem .7rem; border-radius:100px; font-size:.72rem; font-weight:800;
+    }
+    .tx-deposit    { background:#dcfce7; color:#15803d; }
+    .tx-withdrawal { background:#fee2e2; color:#991b1b; }
+    .tx-bonus      { background:#ede9fe; color:#6d28d9; }
+    .tx-deduction  { background:#fef3c7; color:#92400e; }
+
+    .amount-credit { color:var(--g700); font-family:'Outfit',sans-serif; font-weight:800; font-size:.92rem; }
+    .amount-debit  { color:#ef4444;     font-family:'Outfit',sans-serif; font-weight:800; font-size:.92rem; }
+
+    /* ── Wallet balance ── */
+    .wallet-card {
+        background:linear-gradient(135deg,#1e3a5f,#1d4ed8);
+        border-radius:16px; padding:1.25rem 1.5rem; color:#fff;
+        display:flex; align-items:center; gap:1rem;
+    }
+    .wallet-icon {
+        width:52px; height:52px; border-radius:14px;
+        background:rgba(255,255,255,.15);
+        display:flex; align-items:center; justify-content:center;
+        font-size:1.3rem; flex-shrink:0;
+    }
+    .wallet-bal {
+        font-family:'Outfit',sans-serif; font-size:1.6rem; font-weight:900; line-height:1;
+    }
+
+    /* ── Month selector ── */
+    .month-sel {
+        display:flex; align-items:center; gap:.5rem; flex-wrap:wrap;
+    }
+    .month-sel select {
+        border:1.5px solid var(--bdr); border-radius:8px; padding:.4rem .8rem;
+        font-size:.82rem; color:var(--txt); background:#fff; cursor:pointer;
+    }
+
+    /* ── Toasts ── */
+    .toast-success {
+        background:#dcfce7; color:#15803d; border:1px solid #86efac;
+        border-radius:12px; padding:.85rem 1.2rem; font-size:.86rem;
+        display:flex; align-items:center; gap:.6rem; margin-bottom:1rem;
+    }
+    .toast-error {
+        background:#fee2e2; color:#991b1b; border:1px solid #fecaca;
+        border-radius:12px; padding:.85rem 1.2rem; font-size:.86rem;
+        display:flex; align-items:center; gap:.6rem; margin-bottom:1rem;
+    }
+
+    /* ── Delete btn ── */
+    .btn-del {
+        background:none; border:none; color:#ef4444; cursor:pointer;
+        padding:.3rem .5rem; border-radius:7px; font-size:.8rem;
+        transition:background var(--htr);
+    }
+    .btn-del:hover { background:#fee2e2; }
+
+    /* ── Empty state ── */
+    .mini-empty { text-align:center; padding:2rem; color:var(--txt3); font-size:.85rem; }
+    .mini-empty i { font-size:2rem; display:block; margin-bottom:.5rem; opacity:.35; }
+
+    @@media(max-width:768px) {
+        .profile-strip { padding:1.2rem; }
+        .sec-body { padding:1rem; }
+    }
+</style>
+
+<!-- Back -->
+<div class="d-flex align-items-center gap-2 mb-3">
+    <a href="/Admin/Employees" class="btn btn-outline-secondary btn-sm">
+        <i class="fas fa-arrow-left me-1"></i>All Employees
+    </a>
+    <span class="text-muted small">/ @emp.FullName</span>
+</div>
+
+<!-- Toasts -->
+@if (TempData["DtrSuccess"]    != null) { <div class="toast-success"><i class="fas fa-check-circle"></i> @TempData["DtrSuccess"]</div> }
+@if (TempData["SalarySuccess"] != null) { <div class="toast-success"><i class="fas fa-check-circle"></i> @TempData["SalarySuccess"]</div> }
+@if (TempData["SalaryError"]   != null) { <div class="toast-error"><i class="fas fa-exclamation-circle"></i> @TempData["SalaryError"]</div> }
+
+<!-- ════════════════════════════════════════════════════════════
+     PROFILE STRIP
+     ════════════════════════════════════════════════════════════ -->
+<div class="profile-strip">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+        <div class="profile-avatar" style="background:linear-gradient(135deg,#16a34a,#15803d)">
+            @(emp.FullName.Length > 0 ? emp.FullName[0].ToString().ToUpper() : "?")
+        </div>
+        <div class="flex-grow-1">
+            <div class="profile-name">@emp.FullName</div>
+            <div class="profile-sub">@posLabel &nbsp;·&nbsp; ID #@emp.Id</div>
+            <div class="d-flex flex-wrap gap-1 mt-2">
+                @{
+                    var modeClass = emp.WorkMode switch {
+                        WorkMode.Online => "pil-mode-online",
+                        WorkMode.Hybrid => "pil-mode-hybrid",
+                        _               => "pil-mode-onsite"
+                    };
+                    var modeIcon = emp.WorkMode switch {
+                        WorkMode.Online => "fas fa-laptop-house",
+                        WorkMode.Hybrid => "fas fa-random",
+                        _               => "fas fa-store"
+                    };
+                    var statusClass = emp.Status switch {
+                        EmploymentStatus.Active  => "pil-active",
+                        EmploymentStatus.OnLeave => "pil-leave",
+                        _                        => "pil-other"
+                    };
+                }
+                <span class="pil @modeClass"><i class="@modeIcon"></i> @emp.WorkMode</span>
+                <span class="pil @statusClass"><i class="fas fa-circle" style="font-size:.45rem;vertical-align:middle"></i> @emp.Status</span>
+                @if (!string.IsNullOrEmpty(emp.Department))
+                {
+                    <span class="pil" style="background:rgba(255,255,255,.1);color:rgba(255,255,255,.8)">
+                        <i class="fas fa-building"></i> @emp.Department
+                    </span>
+                }
+            </div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <div style="text-align:right">
+                <div style="color:rgba(255,255,255,.55);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em">Daily Rate</div>
+                <div style="font-family:'Outfit',sans-serif;font-weight:900;font-size:1.3rem;color:#fff">₱@emp.DailySalaryRate.ToString("N0")</div>
+            </div>
+            <!-- Quick status change -->
+            <form asp-action="UpdateEmployeeStatus" method="post" style="display:inline">
+                <input type="hidden" name="id" value="@emp.Id" />
+                <select name="status" class="hr-input" style="width:auto;padding:.4rem .8rem;font-size:.78rem"
+                        onchange="this.form.submit()">
+                    @foreach (EmploymentStatus s in Enum.GetValues(typeof(EmploymentStatus)))
+                    {
+                        <option value="@s" @@(s == emp.Status ? "selected" : "")>@s</option>
+                    }
+                </select>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- KPI row -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="kpi k1">
+            <div class="val">@Model.TotalHoursThisMonth.ToString("F1")h</div>
+            <div class="lbl">Hours This Month</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi k2">
+            <div class="val">₱@Model.TotalEarningsThisMonth.ToString("N0")</div>
+            <div class="lbl">Earned This Month</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi k3">
+            <div class="val">@Model.DtrEntries.Count(d => d.IsAbsent)</div>
+            <div class="lbl">Absences</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi k4">
+            <div class="val @(Model.WalletBalance >= 0 ? "text-success" : "text-danger")">
+                ₱@Math.Abs(Model.WalletBalance).ToString("N0")
+            </div>
+            <div class="lbl">Wallet Balance</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+
+    <!-- ════════════════════════════════════════════════════════
+         LEFT COLUMN — DTR
+         ════════════════════════════════════════════════════════ -->
+    <div class="col-lg-7">
+
+        <!-- ── ADD DTR ENTRY ── -->
+        <div class="sec-card">
+            <div class="sec-head">
+                <h5><i class="fas fa-clock" style="color:var(--g500)"></i> Record Time In / Out</h5>
+            </div>
+            <div class="sec-body">
+                <form asp-action="AddDtrEntry" method="post">
+                    <input type="hidden" name="EmployeeId" value="@emp.Id" />
+
+                    <div class="row g-3">
+                        <!-- Date -->
+                        <div class="col-md-6">
+                            <label class="hr-label">Work Date <span style="color:#ef4444">*</span></label>
+                            <input type="date" name="WorkDate" class="hr-input"
+                                   value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                        </div>
+
+                        <!-- Flags -->
+                        <div class="col-md-6 d-flex flex-column justify-content-end">
+                            <label class="hr-label">Flags</label>
+                            <div class="toggle-group">
+                                <button type="button" class="toggle-btn" id="btnAbsent" onclick="toggleFlag('absent')">
+                                    <i class="fas fa-user-times me-1"></i>Absent
+                                </button>
+                                <button type="button" class="toggle-btn" id="btnHalfDay" onclick="toggleFlag('halfday')">
+                                    <i class="fas fa-adjust me-1"></i>Half Day
+                                </button>
+                            </div>
+                            <input type="hidden" name="IsAbsent"  id="hidAbsent"  value="false" />
+                            <input type="hidden" name="IsHalfDay" id="hidHalfDay" value="false" />
+                        </div>
+
+                        <!-- Time In -->
+                        <div class="col-md-6" id="timeInBlock">
+                            <label class="hr-label">Time In</label>
+                            <input type="time" name="TimeIn" class="hr-input"
+                                   value="08:00" id="timeInInput" />
+                            <div class="mt-1" style="font-size:.72rem;color:var(--txt3)">
+                                <i class="fas fa-info-circle me-1"></i>Standard shift starts 8:00 AM. Late after 8:15 AM.
+                            </div>
+                        </div>
+
+                        <!-- Time Out -->
+                        <div class="col-md-6" id="timeOutBlock">
+                            <label class="hr-label">Time Out</label>
+                            <input type="time" name="TimeOut" class="hr-input"
+                                   value="17:00" id="timeOutInput" />
+                            <div class="mt-1" style="font-size:.72rem;color:var(--txt3)">
+                                <i class="fas fa-info-circle me-1"></i>Standard shift ends 5:00 PM.
+                            </div>
+                        </div>
+
+                        <!-- Live hours preview -->
+                        <div class="col-12">
+                            <div id="hoursPreview" style="background:var(--g50);border:1.5px solid var(--g200);border-radius:10px;padding:.7rem 1rem;font-size:.85rem;color:var(--g700);display:none">
+                                <i class="fas fa-calculator me-2"></i>
+                                <strong id="hoursVal"></strong> hours computed
+                                <span id="lateWarning" style="display:none;margin-left:.5rem" class="late-tag">LATE</span>
+                            </div>
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="col-12">
+                            <label class="hr-label">Notes <span style="color:var(--txt3);font-weight:400">(optional)</span></label>
+                            <input type="text" name="Notes" class="hr-input" placeholder="e.g. Field work, WFH, site visit..." />
+                        </div>
+
+                        <div class="col-12">
+                            <button type="submit" class="btn-submit">
+                                <i class="fas fa-save me-2"></i>Save DTR Entry
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ── DTR TABLE ── -->
+        <div class="sec-card">
+            <div class="sec-head">
+                <h5><i class="fas fa-calendar-alt" style="color:var(--g500)"></i> Daily Time Record</h5>
+                <!-- Month / Year selector -->
+                <form method="get" class="month-sel">
+                    <select name="month" onchange="this.form.submit()">
+                        @for (int m = 1; m <= 12; m++)
+                        {
+                            <option value="@m" @@(m == Model.SelectedMonth ? "selected" : "")>
+                                @System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(m)
+                            </option>
+                        }
+                    </select>
+                    <select name="year" onchange="this.form.submit()">
+                        @foreach (var y in years)
+                        {
+                            <option value="@y" @@(y == Model.SelectedYear ? "selected" : "")>@y</option>
+                        }
+                    </select>
+                    <input type="hidden" name="id" value="@emp.Id" />
+                    <span style="font-size:.78rem;color:var(--txt3);font-weight:600">
+                        @Model.DtrEntries.Count records · @Model.TotalHoursThisMonth.ToString("F1")h total
+                    </span>
+                </form>
+            </div>
+
+            <div class="table-responsive">
+                @if (!Model.DtrEntries.Any())
+                {
+                    <div class="mini-empty">
+                        <i class="fas fa-clock"></i>
+                        No DTR entries for @System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(Model.SelectedMonth) @Model.SelectedYear.
+                    </div>
+                }
+                else
+                {
+                    <table class="table mb-0 dtr-table">
+                        <thead>
+                            <tr>
+                                <th>DATE</th>
+                                <th>DAY</th>
+                                <th>TIME IN</th>
+                                <th>TIME OUT</th>
+                                <th>HOURS</th>
+                                <th>FLAGS</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in Model.DtrEntries)
+                            {
+                                <tr class="@(d.IsAbsent ? "absent-row" : "")">
+                                    <td class="fw-semibold">@d.WorkDate.ToString("MMM dd")</td>
+                                    <td class="text-muted" style="font-size:.78rem">@d.WorkDate.DayOfWeek.ToString()[..3]</td>
+                                    <td>
+                                        @if (d.IsAbsent) { <span class="text-muted">—</span> }
+                                        else { <span class="time-badge time-in">@d.TimeInDisplay</span> }
+                                    </td>
+                                    <td>
+                                        @if (d.IsAbsent) { <span class="text-muted">—</span> }
+                                        else if (d.TimeOut.HasValue) { <span class="time-badge time-out">@d.TimeOutDisplay</span> }
+                                        else { <span class="text-muted">—</span> }
+                                    </td>
+                                    <td>
+                                        @if (d.IsAbsent) { <span class="text-muted">0h</span> }
+                                        else { <span class="hours-pill">@d.HoursWorked.ToString("F1")h</span> }
+                                    </td>
+                                    <td>
+                                        @if (d.IsAbsent)  { <span class="late-tag">ABSENT</span> }
+                                        @if (d.IsLate)    { <span class="late-tag">LATE</span> }
+                                        @if (d.IsHalfDay) { <span class="half-tag">HALF</span> }
+                                        @if (!string.IsNullOrEmpty(d.Notes))
+                                        {
+                                            <span title="@d.Notes" style="cursor:help;color:var(--txt3)"><i class="fas fa-comment-dots"></i></span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <form asp-action="DeleteDtrEntry" method="post" style="display:inline"
+                                              onsubmit="return confirm('Delete this DTR entry?')">
+                                            <input type="hidden" name="dtrId"      value="@d.Id" />
+                                            <input type="hidden" name="employeeId" value="@emp.Id" />
+                                            <button type="submit" class="btn-del" title="Delete">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr style="background:var(--g50)">
+                                <td colspan="4" class="fw-bold text-end" style="font-size:.82rem;color:var(--txt2);padding:.7rem 1rem">TOTAL THIS MONTH</td>
+                                <td class="fw-bold" style="color:var(--g700);font-family:'Outfit',sans-serif;font-size:.95rem;padding:.7rem 1rem">@Model.TotalHoursThisMonth.ToString("F1")h</td>
+                                <td colspan="2" style="padding:.7rem 1rem;font-size:.78rem;color:var(--txt2)">
+                                    ≈ ₱@Model.TotalEarningsThisMonth.ToString("N0") earned
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                }
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════
+         RIGHT COLUMN — SALARY
+         ════════════════════════════════════════════════════════ -->
+    <div class="col-lg-5">
+
+        <!-- Wallet balance -->
+        <div class="wallet-card mb-4">
+            <div class="wallet-icon"><i class="fas fa-wallet"></i></div>
+            <div>
+                <div style="color:rgba(255,255,255,.65);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em">Wallet Balance</div>
+                <div class="wallet-bal @(Model.WalletBalance >= 0 ? "" : "text-warning")">
+                    @(Model.WalletBalance >= 0 ? "+" : "")₱@Model.WalletBalance.ToString("N2")
+                </div>
+                <div style="color:rgba(255,255,255,.55);font-size:.75rem">@Model.SalaryRecords.Count transactions total</div>
+            </div>
+        </div>
+
+        <!-- ── ADD SALARY RECORD ── -->
+        <div class="sec-card">
+            <div class="sec-head">
+                <h5><i class="fas fa-peso-sign" style="color:#3b82f6"></i> Add Transaction</h5>
+            </div>
+            <div class="sec-body">
+                <form asp-action="AddSalaryRecord" method="post">
+                    <input type="hidden" name="EmployeeId" value="@emp.Id" />
+
+                    <div class="row g-3">
+
+                        <!-- Transaction Type -->
+                        <div class="col-12">
+                            <label class="hr-label">Transaction Type <span style="color:#ef4444">*</span></label>
+                            <div class="row g-2">
+                                @{
+                                    var txTypes = new[] {
+                                        ("Deposit",    "fas fa-arrow-down-to-line", "#dcfce7", "#15803d", "Salary Pay"),
+                                        ("Bonus",      "fas fa-star",               "#ede9fe", "#6d28d9", "Bonus"),
+                                        ("Withdrawal", "fas fa-arrow-up-from-line", "#fee2e2", "#991b1b", "Withdraw"),
+                                        ("Deduction",  "fas fa-minus-circle",       "#fef3c7", "#92400e", "Deduction"),
+                                    };
+                                }
+                                @foreach (var (val, icon, bg, col, lbl) in txTypes)
+                                {
+                                    <div class="col-6">
+                                        <label style="display:flex;align-items:center;gap:.6rem;border:1.5px solid var(--bdr);border-radius:10px;padding:.65rem .9rem;cursor:pointer;transition:all var(--htr)"
+                                               class="tx-opt" data-val="@val">
+                                            <input type="radio" name="Type" value="@val"
+                                                   @(val == "Deposit" ? "checked" : "")
+                                                   style="display:none" />
+                                            <div style="width:32px;height:32px;border-radius:8px;background:@bg;display:flex;align-items:center;justify-content:center;color:@col;flex-shrink:0">
+                                                <i class="@icon" style="font-size:.85rem"></i>
+                                            </div>
+                                            <span style="font-size:.8rem;font-weight:800;color:var(--txt)">@lbl</span>
+                                        </label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Amount -->
+                        <div class="col-12">
+                            <label class="hr-label">Amount (₱) <span style="color:#ef4444">*</span></label>
+                            <div style="position:relative">
+                                <span style="position:absolute;left:.9rem;top:50%;transform:translateY(-50%);font-weight:700;color:var(--g600)">₱</span>
+                                <input type="number" name="Amount" class="hr-input" step="0.01" min="1"
+                                       placeholder="0.00" style="padding-left:2rem" required />
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="col-12">
+                            <label class="hr-label">Description</label>
+                            <input type="text" name="Description" class="hr-input"
+                                   placeholder="e.g. October 1-15 salary, GCash withdrawal..." />
+                        </div>
+
+                        <!-- Period (for deposits) -->
+                        <div class="col-6" id="periodBlock">
+                            <label class="hr-label">Period Start</label>
+                            <input type="date" name="PeriodStart" class="hr-input" />
+                        </div>
+                        <div class="col-6" id="periodEndBlock">
+                            <label class="hr-label">Period End</label>
+                            <input type="date" name="PeriodEnd" class="hr-input" />
+                        </div>
+
+                        <!-- Transaction Date -->
+                        <div class="col-6">
+                            <label class="hr-label">Transaction Date</label>
+                            <input type="date" name="TransactionDate" class="hr-input"
+                                   value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <!-- Reference No -->
+                        <div class="col-6">
+                            <label class="hr-label">Reference No.</label>
+                            <input type="text" name="ReferenceNo" class="hr-input"
+                                   placeholder="GCash / bank ref..." />
+                        </div>
+
+                        <div class="col-12">
+                            <button type="submit" class="btn-submit-blue w-100">
+                                <i class="fas fa-plus me-2"></i>Record Transaction
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ── SALARY RECORDS TABLE ── -->
+        <div class="sec-card">
+            <div class="sec-head">
+                <h5><i class="fas fa-receipt" style="color:#3b82f6"></i> Transaction History</h5>
+                <span style="font-size:.75rem;color:var(--txt3)">@Model.SalaryRecords.Count records</span>
+            </div>
+            <div class="table-responsive">
+                @if (!Model.SalaryRecords.Any())
+                {
+                    <div class="mini-empty">
+                        <i class="fas fa-receipt"></i>
+                        No salary records yet. Add the first transaction above.
+                    </div>
+                }
+                else
+                {
+                    <table class="table mb-0 sal-table">
+                        <thead>
+                            <tr>
+                                <th>DATE</th>
+                                <th>TYPE</th>
+                                <th>AMOUNT</th>
+                                <th>DETAILS</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var rec in Model.SalaryRecords)
+                            {
+                                var txClass = rec.Type switch {
+                                    SalaryTxType.Deposit    => "tx-deposit",
+                                    SalaryTxType.Withdrawal => "tx-withdrawal",
+                                    SalaryTxType.Bonus      => "tx-bonus",
+                                    SalaryTxType.Deduction  => "tx-deduction",
+                                    _ => ""
+                                };
+                                var txIcon = rec.Type switch {
+                                    SalaryTxType.Deposit    => "fas fa-arrow-down",
+                                    SalaryTxType.Withdrawal => "fas fa-arrow-up",
+                                    SalaryTxType.Bonus      => "fas fa-star",
+                                    SalaryTxType.Deduction  => "fas fa-minus",
+                                    _ => "fas fa-circle"
+                                };
+                                <tr>
+                                    <td style="white-space:nowrap">
+                                        <div class="fw-semibold" style="font-size:.82rem">@rec.TransactionDate.ToString("MMM dd")</div>
+                                        <div class="text-muted" style="font-size:.7rem">@rec.TransactionDate.Year</div>
+                                    </td>
+                                    <td>
+                                        <span class="tx-type @txClass">
+                                            <i class="@txIcon"></i> @rec.Type
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="@(rec.IsCredit ? "amount-credit" : "amount-debit")">
+                                            @(rec.IsCredit ? "+" : "−")₱@rec.Amount.ToString("N2")
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div style="font-size:.78rem;color:var(--txt2)">
+                                            @rec.Description
+                                            @if (rec.PeriodStart.HasValue && rec.PeriodEnd.HasValue)
+                                            {
+                                                <div class="text-muted" style="font-size:.7rem">@rec.PeriodStart.Value.ToString("MMM d") – @rec.PeriodEnd.Value.ToString("MMM d")</div>
+                                            }
+                                            @if (!string.IsNullOrEmpty(rec.ReferenceNo))
+                                            {
+                                                <div style="font-size:.7rem;color:var(--txt3)">Ref: @rec.ReferenceNo</div>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <form asp-action="DeleteSalaryRecord" method="post" style="display:inline"
+                                              onsubmit="return confirm('Delete this record?')">
+                                            <input type="hidden" name="recordId"   value="@rec.Id" />
+                                            <input type="hidden" name="employeeId" value="@emp.Id" />
+                                            <button type="submit" class="btn-del" title="Delete">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr style="background:#eff6ff">
+                                <td colspan="2" class="fw-bold text-end" style="font-size:.82rem;color:var(--txt2);padding:.7rem 1rem">BALANCE</td>
+                                <td colspan="3" style="padding:.7rem 1rem">
+                                    <span style="font-family:'Outfit',sans-serif;font-weight:900;font-size:1rem;color:@(Model.WalletBalance >= 0 ? "var(--g700)" : "#ef4444")">
+                                        @(Model.WalletBalance >= 0 ? "+" : "")₱@Model.WalletBalance.ToString("N2")
+                                    </span>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                }
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // ── DTR Flag toggles ──────────────────────────────────────────
+    function toggleFlag(flag) {
+        if (flag === 'absent') {
+            const cur = document.getElementById('hidAbsent').value === 'true';
+            const on  = !cur;
+            document.getElementById('hidAbsent').value = on;
+            document.getElementById('btnAbsent').classList.toggle('on', on);
+            document.getElementById('timeInBlock').style.opacity  = on ? '.35' : '1';
+            document.getElementById('timeOutBlock').style.opacity = on ? '.35' : '1';
+            document.getElementById('timeInInput').disabled  = on;
+            document.getElementById('timeOutInput').disabled = on;
+            if (on) document.getElementById('hoursPreview').style.display = 'none';
+            else    calcHours();
+        } else {
+            const cur = document.getElementById('hidHalfDay').value === 'true';
+            const on  = !cur;
+            document.getElementById('hidHalfDay').value = on;
+            document.getElementById('btnHalfDay').classList.toggle('on', on);
+        }
+    }
+
+    // ── Live hours calculator ─────────────────────────────────────
+    function calcHours() {
+        const ti = document.getElementById('timeInInput').value;
+        const to = document.getElementById('timeOutInput').value;
+        const preview = document.getElementById('hoursPreview');
+        if (!ti || !to) { preview.style.display = 'none'; return; }
+        const [ih, im] = ti.split(':').map(Number);
+        const [oh, om] = to.split(':').map(Number);
+        const hrs = ((oh * 60 + om) - (ih * 60 + im)) / 60;
+        if (hrs <= 0) { preview.style.display = 'none'; return; }
+        preview.style.display = 'flex';
+        document.getElementById('hoursVal').textContent = hrs.toFixed(2);
+        // Late check (after 08:15)
+        const isLate = ih > 8 || (ih === 8 && im > 15);
+        document.getElementById('lateWarning').style.display = isLate ? 'inline' : 'none';
+    }
+    document.getElementById('timeInInput').addEventListener('change', calcHours);
+    document.getElementById('timeOutInput').addEventListener('change', calcHours);
+    calcHours();
+
+    // ── Salary type radio visual ──────────────────────────────────
+    document.querySelectorAll('.tx-opt').forEach(label => {
+        const radio = label.querySelector('input[type=radio]');
+        if (radio.checked) activateTxLabel(label);
+        label.addEventListener('click', function () {
+            document.querySelectorAll('.tx-opt').forEach(l => {
+                l.style.borderColor = 'var(--bdr)';
+                l.style.background  = '#fff';
+            });
+            activateTxLabel(this);
+            const val = this.dataset.val;
+            const showPeriod = val === 'Deposit' || val === 'Bonus';
+            document.getElementById('periodBlock').style.opacity    = showPeriod ? '1' : '.4';
+            document.getElementById('periodEndBlock').style.opacity = showPeriod ? '1' : '.4';
+        });
+    });
+
+    function activateTxLabel(label) {
+        label.style.borderColor = 'var(--g500)';
+        label.style.background  = 'var(--g50)';
+        label.querySelector('input[type=radio]').checked = true;
+    }
+</script>
+}
